@@ -142,6 +142,31 @@
   #nogl[hidden]{display:none}
   @media (max-height:520px){.card h1{font-size:40px}.card p{display:none}}
   @media (prefers-reduced-motion:reduce){.stars.hot .star.on{animation:none}}
+
+  /* contas e ranking */
+  #accountBox{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.045)}
+  #accountTitle{margin:0 0 8px;font:700 18px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--talk)}
+  #accountForm{display:grid;gap:7px}
+  #accountForm input{height:38px;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.08);color:var(--fg);font:500 14px system-ui,sans-serif}
+  #accountActions{display:flex;gap:7px;flex-wrap:wrap}
+  #accountActions button,#accountLogged button{height:36px;padding:0 12px;border:0;border-radius:6px;background:var(--talk);color:#0b1620;font:700 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+  #accountActions button.alt{background:rgba(255,255,255,.14);color:var(--fg);border:1px solid var(--line)}
+  #accountMsg{min-height:17px;margin:7px 0 0;font-size:12px;color:var(--muted)}
+  #accountMsg.ok{color:var(--good)} #accountMsg.bad{color:var(--alert)}
+  #accountLogged{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+  #accountLogged strong{color:var(--fg)}
+  #btnRank{position:absolute;pointer-events:auto;right:calc(16px + var(--map) + 10px + 44px + 8px + 74px);top:12px;height:30px;padding:0 10px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:600 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+  #rankPanel{position:absolute;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,8,12,.82);overflow:auto}
+  #rankPanel[hidden]{display:none}
+  #rankCard{width:min(100%,520px);max-height:min(88vh,650px);overflow:auto;padding:20px;background:rgba(10,14,19,.96);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #rankCard h2{margin:0 0 4px;font:700 34px/.95 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+  #rankSub{margin:0 0 14px;color:var(--muted);font-size:13px}
+  #rankList{display:grid;gap:7px;margin-bottom:14px}
+  .rankRow{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.05)}
+  .rankRow.me{border-color:var(--accent);background:rgba(255,178,62,.13)}
+  .rankPos{font:700 20px/1 var(--display);color:var(--accent)} .rankName{font-weight:650}.rankPts{font:700 18px/1 var(--display);color:var(--good)}
+  #rankClose{height:38px;padding:0 18px;border:0;border-radius:6px;background:var(--accent);color:#1a1205;font:700 17px/1 var(--display);cursor:pointer}
+  @media (max-width:720px){#btnRank{right:calc(16px + var(--map) + 10px + 44px + 8px);top:48px}#btnLobby{right:calc(16px + var(--map) + 10px + 44px + 8px);top:84px}}
 </style>
 <div id="app">
   <div id="vig" class="hud"></div>
@@ -152,7 +177,7 @@
     <div class="money" id="money">$0</div>
   </div>
   <div id="mapwrap" class="hud"><canvas id="map" width="264" height="264"></canvas><span class="n">N</span></div>
-  <button id="btnLobby" type="button">Lobby</button>
+  <button id="btnLobby" type="button">Lobby</button><button id="btnRank" type="button">Ranking</button>
   <button id="btnSound" type="button" aria-label="Ligar ou desligar o som">Som</button>
   <div id="toast" class="hud"></div>
   <div id="speedo" class="hud"><span id="spd">0</span><small>km/h</small></div>
@@ -177,10 +202,24 @@
       <button type="button" data-a="bye" class="bye">Tchau</button>
     </div>
   </div>
+  <div id="rankPanel" hidden>
+    <div id="rankCard"><h2>Ranking Porto Novo</h2><p id="rankSub">As melhores pontuações da cidade</p><div id="rankList"><p>Carregando ranking...</p></div><button id="rankClose" type="button">Fechar</button></div>
+  </div>
   <div id="intro">
     <div class="card">
       <h1>Porto <span>Novo</span></h1>
       <p>Uma cidade inteira para explorar. Pegue qualquer carro estacionado ou roube os que estão rodando. Converse com o pessoal, mas cuidado com a polícia.</p>
+      <section id="accountBox" aria-label="Conta do jogador">
+        <h2 id="accountTitle">Conta do jogador</h2>
+        <form id="accountForm" autocomplete="on">
+          <input id="accountName" type="text" placeholder="Apelido (no cadastro)" maxlength="20" autocomplete="nickname">
+          <input id="accountEmail" type="email" placeholder="Seu e-mail" required autocomplete="email">
+          <input id="accountPassword" type="password" placeholder="Senha (mínimo 6 caracteres)" minlength="6" required autocomplete="current-password">
+          <div id="accountActions"><button type="submit" data-action="login">Entrar</button><button type="button" class="alt" id="accountSignup">Criar conta</button></div>
+        </form>
+        <div id="accountLogged" hidden><span>Conectado como <strong id="accountUser"></strong></span><button type="button" id="accountLogout">Sair</button></div>
+        <p id="accountMsg" aria-live="polite"></p>
+      </section>
       <ul class="zones">
         <li>Cidade<small>Prédios e avenidas</small></li>
         <li>Bairro<small>Casas e praças</small></li>
@@ -214,6 +253,7 @@
   <div id="nogl" hidden>Seu navegador não conseguiu iniciar o gráfico 3D (WebGL). Tente abrir em outro navegador.</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 /* ===== Porto Novo: setup e mundo ===== */
@@ -1823,6 +1863,24 @@ function updateForm(dt){
   }
 }
 holdBtn('btnForm',()=>toggleForm());
+/* ===== contas e ranking Supabase ===== */
+const SUPABASE_URL='https://gqoljiwxvuduwocmugcl.supabase.co';
+const SUPABASE_KEY='sb_publishable_fDMCtsqotIwNofD8zsZljQ_7d0KZ5nD';
+const cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const accountForm=document.getElementById('accountForm'),accountName=document.getElementById('accountName'),accountEmail=document.getElementById('accountEmail'),accountPassword=document.getElementById('accountPassword'),accountSignup=document.getElementById('accountSignup'),accountActions=document.getElementById('accountActions'),accountLogged=document.getElementById('accountLogged'),accountUser=document.getElementById('accountUser'),accountMsg=document.getElementById('accountMsg');
+const rankPanel=document.getElementById('rankPanel'),rankList=document.getElementById('rankList'),rankSub=document.getElementById('rankSub');
+let cloudUser=null,cloudProfile=null;
+function accountSay(text,ok){accountMsg.textContent=text;accountMsg.className=ok?'ok':'bad';}
+function profileLabel(p,u){return (p&&p.nome)||u?.user_metadata?.nome||u?.email?.split('@')[0]||'Jogador';}
+async function loadCloudProfile(u){if(!u)return null;const {data}=await cloud.from('perfis').select('id,nome,avatar').eq('id',u.id).limit(1);return data&&data[0]||null;}
+async function refreshAccount(){const {data}=await cloud.auth.getSession();cloudUser=data.session?.user||null;cloudProfile=await loadCloudProfile(cloudUser);const logged=!!cloudUser;accountForm.hidden=logged;accountLogged.hidden=!logged;accountUser.textContent=logged?profileLabel(cloudProfile,cloudUser):'';if(logged){accountSay('Conta conectada. Sua pontuação pode entrar no ranking.',true);loadRanking();}}
+accountForm.addEventListener('submit',async e=>{e.preventDefault();accountSay('Entrando...',true);const {error}=await cloud.auth.signInWithPassword({email:accountEmail.value.trim(),password:accountPassword.value});if(error){accountSay(error.message.includes('Invalid login')?'E-mail ou senha incorretos.':error.message,false);return;}accountPassword.value='';await refreshAccount();});
+accountSignup.addEventListener('click',async()=>{const email=accountEmail.value.trim(),password=accountPassword.value,name=accountName.value.trim();if(!email||password.length<6||name.length<2){accountSay('Preencha apelido, e-mail e uma senha de 6+ caracteres.',false);return;}accountSay('Criando conta...',true);const {data,error}=await cloud.auth.signUp({email,password,options:{data:{nome:name}}});if(error){accountSay(error.message,false);return;}if(data.session){await refreshAccount();}else accountSay('Conta criada. Confirme o e-mail para entrar.',true);});
+document.getElementById('accountLogout').addEventListener('click',async()=>{await cloud.auth.signOut();cloudUser=null;cloudProfile=null;accountSay('Você saiu da conta.',true);await refreshAccount();});
+async function loadRanking(){rankList.innerHTML='<p>Carregando ranking...</p>';const {data,error}=await cloud.from('resultados_ranking').select('jogador_id,pontos,modo,criado_em,perfis(nome)').order('pontos',{ascending:false}).order('criado_em',{ascending:true}).limit(100);if(error){rankList.innerHTML='<p>Não foi possível carregar o ranking agora.</p>';return;}if(!data.length){rankList.innerHTML='<p>Ainda não há pontuações. Seja o primeiro!</p>';return;}rankList.innerHTML=data.map((r,i)=>{const me=cloudUser&&r.jogador_id===cloudUser.id;const nome=r.perfis?.nome||'Jogador';return '<div class="rankRow'+(me?' me':'')+'"><span class="rankPos">#'+(i+1)+'</span><span class="rankName">'+escapeHtml(nome)+'</span><span class="rankPts">'+Number(r.pontos).toLocaleString('pt-BR')+'</span></div>';}).join('');}
+function escapeHtml(v){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+async function saveScore(){if(!cloudUser){toast('Entre na conta para salvar no ranking',2200);return;}const pontos=Math.max(0,Math.round(state.money+state.wanted*25));const {error}=await cloud.from('resultados_ranking').insert({jogador_id:cloudUser.id,pontos,colocacao:1,abates:0,modo:'solo'});if(error){toast('Não foi possível salvar a pontuação',2200);return;}toast('Pontuação salva: '+pontos+' pontos',2200);loadRanking();}
+document.getElementById('btnRank').addEventListener('click',()=>{rankPanel.hidden=false;loadRanking();});document.getElementById('rankClose').addEventListener('click',()=>rankPanel.hidden=true);rankPanel.addEventListener('click',e=>{if(e.target===rankPanel)rankPanel.hidden=true;});cloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;setTimeout(refreshAccount,0);});refreshAccount();
 /* ===== lobby: personagens e códigos secretos ===== */
 const SKIN_DEFS=[
   {id:'camisa10',name:'Camisa 10',sw:'#16181d',look:PLAYER_LOOK},
@@ -2179,6 +2237,8 @@ document.getElementById('play').addEventListener('click',()=>{
   document.getElementById('intro').hidden=true;state.started=true;if(!actx)initAudio();camPitch=0.38;
   toast('Chegue perto de um carro ou de alguém',3200);
 });
+const scoreButton=document.createElement('button');scoreButton.type='button';scoreButton.id='saveScore';scoreButton.textContent='Salvar pontuação';scoreButton.style.cssText='width:100%;margin-top:8px;padding:11px 0;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:rgba(125,220,151,.22);color:#eef2f6;font:700 18px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer';scoreButton.addEventListener('click',saveScore);document.querySelector('#intro .card').insertBefore(scoreButton,document.getElementById('play'));
+
 requestAnimationFrame(frame);
 })();
 </script>
