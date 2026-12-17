@@ -167,6 +167,16 @@
   .rankRow.me{border-color:var(--accent);background:rgba(255,178,62,.13)}
   .rankPos{font:700 20px/1 var(--display);color:var(--accent)} .rankName{font-weight:650}.rankPts{font:700 18px/1 var(--display);color:var(--good)}
   #rankClose{height:38px;padding:0 18px;border:0;border-radius:6px;background:var(--accent);color:#1a1205;font:700 17px/1 var(--display);cursor:pointer}
+  #roomBox{margin:0 0 14px;padding:12px;border:1px solid rgba(143,208,255,.32);border-radius:8px;background:rgba(143,208,255,.06)}
+  #roomTitle{margin:0 0 8px;font:700 18px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--talk)}
+  #roomControls{display:grid;grid-template-columns:1fr auto;gap:7px}
+  #roomCode{min-width:0;height:38px;box-sizing:border-box;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.08);color:var(--fg);font:700 18px/1 var(--display);letter-spacing:.18em;text-transform:uppercase}
+  #roomControls button{height:38px;padding:0 12px;border:0;border-radius:6px;background:var(--talk);color:#0b1620;font:700 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+  #roomCreate{margin-top:7px;width:100%;background:rgba(255,255,255,.14)!important;color:var(--fg)!important;border:1px solid var(--line)!important}
+  #roomMsg{min-height:17px;margin:7px 0 0;font-size:12px;color:var(--muted)}
+  #roomMsg.ok{color:var(--good)} #roomMsg.bad{color:var(--alert)}
+  #roomLeave{display:none;margin-top:7px;width:100%;height:34px;border:1px solid rgba(255,93,79,.5);border-radius:6px;background:rgba(255,93,79,.15);color:#ffd3cf;font:700 14px/1 var(--display);text-transform:uppercase;cursor:pointer}
+  #roomLeave.on{display:block}
   @media (max-width:720px){#btnRank{right:calc(16px + var(--map) + 10px + 44px + 8px);top:48px}#btnLobby{right:calc(16px + var(--map) + 10px + 44px + 8px);top:84px}}
 </style>
 <div id="app">
@@ -220,6 +230,13 @@
         </form>
         <div id="accountLogged" hidden><span>Conectado como <strong id="accountUser"></strong></span><button type="button" id="accountLogout">Sair</button></div>
         <p id="accountMsg" aria-live="polite"></p>
+      </section>
+      <section id="roomBox" aria-label="Sala multiplayer">
+        <h2 id="roomTitle">Sala multiplayer</h2>
+        <div id="roomControls"><input id="roomCode" type="text" inputmode="text" maxlength="6" placeholder="CÓDIGO" aria-label="Código da sala"><button id="roomJoin" type="button">Entrar</button></div>
+        <button id="roomCreate" type="button">Criar nova sala</button>
+        <button id="roomLeave" type="button">Sair da sala</button>
+        <p id="roomMsg" aria-live="polite">Crie uma sala e envie o código para seus amigos.</p>
       </section>
       <ul class="zones">
         <li>Cidade<small>Prédios e avenidas</small></li>
@@ -1882,6 +1899,19 @@ async function loadRanking(){rankList.innerHTML='<p>Carregando ranking...</p>';c
 function escapeHtml(v){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
 async function saveScore(){if(!cloudUser){toast('Entre na conta para salvar no ranking',2200);return;}const pontos=Math.max(0,Math.round(state.money+state.wanted*25));const {error}=await cloud.from('resultados_ranking').insert({jogador_id:cloudUser.id,pontos,colocacao:1,abates:0,modo:'solo'});if(error){toast('Não foi possível salvar a pontuação',2200);return;}toast('Pontuação salva: '+pontos+' pontos',2200);loadRanking();}
 document.getElementById('btnRank').addEventListener('click',()=>{rankPanel.hidden=false;loadRanking();});document.getElementById('rankClose').addEventListener('click',()=>rankPanel.hidden=true);rankPanel.addEventListener('click',e=>{if(e.target===rankPanel)rankPanel.hidden=true;});cloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;setTimeout(refreshAccount,0);});refreshAccount();
+/* ===== salas multiplayer via Supabase Realtime ===== */
+const roomCodeEl=document.getElementById('roomCode'),roomJoinBtn=document.getElementById('roomJoin'),roomCreateBtn=document.getElementById('roomCreate'),roomLeaveBtn=document.getElementById('roomLeave'),roomMsg=document.getElementById('roomMsg');
+let roomChannel=null,roomCodeValue='',roomPlayerId='p_'+Math.random().toString(36).slice(2,10),remotePlayers=new Map(),lastPoseAt=0;
+function roomSay(t,ok){roomMsg.textContent=t;roomMsg.className=ok?'ok':'bad';}
+function cleanRoomCode(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);}
+function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
+function removeRemote(id){const r=remotePlayers.get(id);if(!r)return;scene.remove(r.mesh);remotePlayers.delete(id);}
+function addRemote(payload){if(!payload||payload.id===roomPlayerId)return;let r=remotePlayers.get(payload.id);if(!r){const h=makeHuman(PLAYER_LOOK);r={mesh:h.group,x:Number(payload.x)||0,y:Number(payload.y)||0,z:Number(payload.z)||0,ang:Number(payload.ang)||0,tx:Number(payload.x)||0,ty:Number(payload.y)||0,tz:Number(payload.z)||0,ta:Number(payload.ang)||0,last:performance.now()};r.mesh.position.set(r.x,r.y,r.z);scene.add(r.mesh);remotePlayers.set(payload.id,r);}r.tx=Number(payload.x)||0;r.ty=Number(payload.y)||0;r.tz=Number(payload.z)||0;r.ta=Number(payload.ang)||0;r.name=String(payload.name||'Jogador').slice(0,20);r.last=performance.now();}
+function syncPresence(){if(!roomChannel)return;const people=roomChannel.presenceState();const active=new Set();Object.values(people).flat().forEach(p=>{if(p.id){active.add(p.id);addRemote(p);}});for(const id of remotePlayers.keys())if(!active.has(id))removeRemote(id);}
+async function leaveRoom(){if(roomChannel){try{await roomChannel.untrack();}catch(e){}await cloud.removeChannel(roomChannel);}roomChannel=null;roomCodeValue='';roomCodeEl.value='';roomLeaveBtn.classList.remove('on');roomSay('Você saiu da sala.',true);for(const id of [...remotePlayers.keys()])removeRemote(id);}
+async function joinRoom(raw){if(!cloudUser){roomSay('Entre na sua conta antes de usar o multiplayer.',false);return;}const code=cleanRoomCode(raw);if(code.length!==6){roomSay('O código precisa ter 6 caracteres.',false);return;}await leaveRoom();roomCodeValue=code;roomCodeEl.value=code;roomSay('Conectando à sala '+code+'...',true);const ch=cloud.channel('portolivre:room:'+code,{config:{broadcast:{self:false},presence:{key:roomPlayerId}}});ch.on('broadcast',{event:'pose'},({payload})=>addRemote(payload)).on('presence',{event:'sync'},syncPresence).on('presence',{event:'join',callback:syncPresence}).on('presence',{event:'leave',callback:syncPresence});roomChannel=ch;ch.subscribe(async status=>{if(status==='SUBSCRIBED'){await ch.track({id:roomPlayerId,name:profileLabel(cloudProfile,cloudUser),x:player.x,y:player.y,z:player.z,ang:player.ang});roomLeaveBtn.classList.add('on');roomSay('Sala '+code+' pronta. Envie este código aos seus amigos.',true);}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){roomSay('Não foi possível conectar à sala.',false);roomChannel=null;}});}
+roomCreateBtn.addEventListener('click',()=>joinRoom(makeRoomCode()));roomJoinBtn.addEventListener('click',()=>joinRoom(roomCodeEl.value));roomLeaveBtn.addEventListener('click',leaveRoom);roomCodeEl.addEventListener('input',()=>{roomCodeEl.value=cleanRoomCode(roomCodeEl.value);});
+function updateNetwork(dt){if(roomChannel&&roomCodeValue&&state.started){const now=performance.now();if(now-lastPoseAt>66){lastPoseAt=now;roomChannel.send({type:'broadcast',event:'pose',payload:{id:roomPlayerId,name:profileLabel(cloudProfile,cloudUser),x:player.x,y:player.y,z:player.z,ang:player.ang}});}}for(const [id,r] of remotePlayers){if(performance.now()-r.last>5000){removeRemote(id);continue;}const k=Math.min(1,dt*12);r.x+=(r.tx-r.x)*k;r.y+=(r.ty-r.y)*k;r.z+=(r.tz-r.z)*k;r.ang+=angDiff(r.ta,r.ang)*k;r.mesh.position.set(r.x,r.y,r.z);r.mesh.rotation.y=r.ang;}}
 /* ===== lobby: personagens e códigos secretos ===== */
 const SKIN_DEFS=[
   {id:'camisa10',name:'Camisa 10',sw:'#16181d',look:PLAYER_LOOK},
@@ -2194,6 +2224,7 @@ function update(dt){
   }
   clouds.position.x+=dt*2;if(clouds.position.x>700)clouds.position.x=-700;
   if(state.started)updateWanted(dt);
+  updateNetwork(dt);
   /* zona */
   const z=zoneAt(player.z);
   if(z!==state.zone){state.zone=z;document.getElementById('zoneName').textContent=z;if(state.started)toast(z+' · '+ZONE_SUB[z],2200);}
